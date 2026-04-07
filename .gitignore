@@ -1,0 +1,13 @@
+.env
+node_modules/
+frontend/dist/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.db
+storage/uploads/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

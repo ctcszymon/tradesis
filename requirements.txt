@@ -1,0 +1,6 @@
+beautifulsoup4>=4.12,<5
+fastapi>=0.115,<1
+pandas>=2.2,<3
+python-multipart>=0.0.9,<1
+sqlalchemy>=2.0,<3
+uvicorn[standard]>=0.30,<1
