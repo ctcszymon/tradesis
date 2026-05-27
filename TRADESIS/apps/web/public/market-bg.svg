@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <linearGradient id="lineA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6ce9ff" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#c6c0ff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#79f0b2" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="lineB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#79f0b2" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#6ce9ff" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+
+  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+    <path d="M0 120H1920M0 240H1920M0 360H1920M0 480H1920M0 600H1920M0 720H1920M0 840H1920M0 960H1920"/>
+    <path d="M120 0V1080M240 0V1080M360 0V1080M480 0V1080M600 0V1080M720 0V1080M840 0V1080M960 0V1080M1080 0V1080M1200 0V1080M1320 0V1080M1440 0V1080M1560 0V1080M1680 0V1080M1800 0V1080"/>
+  </g>
+
+  <path d="M40 760 L200 710 L320 730 L470 620 L620 650 L760 520 L900 560 L1030 470 L1180 500 L1320 420 L1490 460 L1660 380 L1840 410"
+        stroke="url(#lineA)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70 820 L230 790 L370 810 L520 700 L690 740 L840 620 L980 650 L1120 590 L1270 620 L1420 540 L1600 570 L1790 500"
+        stroke="url(#lineB)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g fill="#79f0b2" fill-opacity="0.22">
+    <circle cx="470" cy="620" r="5"/>
+    <circle cx="760" cy="520" r="5"/>
+    <circle cx="1320" cy="420" r="5"/>
+    <circle cx="1660" cy="380" r="5"/>
+  </g>
+
+  <g fill="#ff8aa3" fill-opacity="0.16">
+    <circle cx="320" cy="730" r="4"/>
+    <circle cx="1030" cy="470" r="4"/>
+    <circle cx="1490" cy="460" r="4"/>
+  </g>
+</svg>
