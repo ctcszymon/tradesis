@@ -1,48 +1,67 @@
-# Co w repozytorium jest „Manticore”, a co „Tiphos”
+# Struktura repozytorium — Tiphos
 
-Krótki podział **w tym samym workspace** — żeby deploy i nazewnictwo były jednoznaczne.
+Repozytorium zawiera **wyłącznie** aplikację **Tiphos** (katalog wewnętrzny `TRADESIS/`).
 
-## Manticore — obecna, działająca aplikacja (to wrzucasz na serwer jako „pełny stack”)
+Stary stack **Manticore** (Python `backend/` + React `frontend/`) został usunięty z tego repo — logika UI jest w `TRADESIS/apps/web/` (Vite + TypeScript, dane w `localStorage`).
 
-**Produkt w UI / API:** marka **Manticore** (logowanie, dashboard, import statementów, AI asystent itd.).
+## Drzewo
 
-**Ścieżki w repo:**
+```
+DeepView/  (repo root)
+├── README.md
+├── PROJECTS.md              ← ten plik
+├── .gitignore
+├── .gitattributes
+└── TRADESIS/
+    ├── README.md
+    ├── docs/
+    │   ├── DEPLOY_VPS.md
+    │   └── STATEMENT_IMPORT_FORMATS.md
+    ├── apps/
+    │   └── web/             ← cała aplikacja Tiphos
+    │       ├── index.html
+    │       ├── package.json
+    │       ├── public/
+    │       └── src/
+    │           ├── main.ts
+    │           ├── auth.ts
+    │           ├── userStorage.ts
+    │           ├── overviewStats.ts
+    │           ├── calendarStats.ts
+    │           ├── tradingJournal.ts
+    │           ├── tradingStyleFilter.ts
+    │           ├── tradingViewAdvancedChart.ts
+    │           └── style.css
+    ├── packages/            (rezerwa)
+    └── scripts/             (rezerwa)
+```
 
-| Element | Opis |
-|--------|------|
-| `backend/` | FastAPI — sesje, użytkownicy, projekty, import HTML MT4/MT5, symulacje, endpoint `/ai/deep-assistant`. |
-| `frontend/` | React (Vite) — build do `frontend/dist/`, serwowany przez ten sam backend w produkcji. |
-| `launch_deepview.py` | Lokalny start „jak produkcja”: jeden port (np. 8000), front z `dist` + API. |
-| `scripts/run-stack.sh`, `scripts/run-stack.ps1` | Ten sam model uruchomienia co launcher (zmienne `DEEPVIEW_*`, `PYTHONPATH`, `uvicorn main:app`). |
-| `requirements.txt`, `deploy/`, `installer/` | Zależności Pythona, przykład systemd, pakiet Windows. |
+## Moduły `src/` (Tiphos)
 
-**Na VPS (`~/deepview`):** to jest właśnie ten zestaw (`backend` + zbudowany `frontend/dist` + venv + opcjonalnie `.env`). **Domena `tiphos.com` to tylko adres hostingu** — nie zmienia to automatycznie marki w kodzie Manticore.
+| Plik | Odpowiedzialność |
+|------|------------------|
+| `main.ts` | SPA: layout, routing (`#overview`, `#journal`, …), import statementów |
+| `auth.ts` | Sesja, konta dev |
+| `userStorage.ts` | `localStorage` per użytkownik |
+| `overviewStats.ts` | KPI, wykres salda, próg BE |
+| `calendarStats.ts` | Kalendarz PnL |
+| `tradingJournal.ts` | Dziennik, cele, streaki |
+| `tradingStyleFilter.ts` | Filtry scalping / intraday / general |
+| `tradingViewAdvancedChart.ts` | Widget TradingView |
 
----
+## Runtime
 
-## Tiphos / TRADESIS — nowa wersja (na razie osobny front, bez tego backendu)
+| Aspekt | Wartość |
+|--------|---------|
+| Backend | **Brak** — wszystko w przeglądarce |
+| Routing | Hash URL (`#calendar`, `#profile`, …) |
+| Deploy | `npm run build` → `dist/` → nginx |
 
-**Produkt w UI:** marka **Tiphos** (np. tytuł strony i nagłówki w `TRADESIS/apps/web`).
+## Czego nie ma w repo (świadomie usunięte)
 
-**Ścieżki w repo:**
+- `backend/`, `frontend/` (Manticore)
+- `launch_deepview.py`, `requirements.txt`
+- `installer/`, `deploy/manticore.service.example`
+- `scripts/run-stack.*` (uvicorn Manticore)
 
-| Element | Opis |
-|--------|------|
-| `TRADESIS/` | Nowa linia produktu: monorepo-szkielet (`apps/`, `docs/`, `packages/`). |
-| `TRADESIS/apps/web/` | Aplikacja web **Vite + TypeScript** (vanilla), osobny `package.json` — dashboardy, kalendarz, dziennik itd. **Nie** podłączona pod `backend/` z roota w tym samym modelu co Manticore. |
-| `TRADESIS/README.md` | Założenia architektoniczne nowej wersji vs. referencja do starego MVP. |
-
-To jest **„nowa wersja”, którą chcesz dopracować i docelowo wrzucić na serwer** — ale **dopóki nie zintegrujesz** jej z API / hostingiem tak jak dzisiejszy Manticore, **produkcyjnie na VPS stoi stary stack** (`backend` + `frontend` z roota).
-
----
-
-## Katalog do zignorowania
-
-- `cUsersszymoDesktopDeepViewTRADESISappsweb/` — wygląda na **przypadkową kopię** ścieżki z Windows; **nie** traktuj tego jako źródła prawdy. Pracuj na `TRADESIS/apps/web/`.
-
----
-
-## Jedno zdanie
-
-- **Manticore** = **dzisiejszy deploy** (Python + React w korzeniu repo).  
-- **Tiphos (TRADESIS)** = **nowy front / nowa architektura** w `TRADESIS/`, pod własną domeną dopiero po decyzji o integracji i backendzie.
+Komentarze w kodzie Tiphos mogą nadal wspominać „Manticore” jako **źródło inspiracji UX** — to nie są zależności runtime.

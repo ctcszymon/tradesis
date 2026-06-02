@@ -36,6 +36,11 @@ import {
 } from "./tradingStyleFilter";
 import { mountTradingViewAdvancedChart } from "./tradingViewAdvancedChart";
 import {
+  buildTradingViewPositionLine,
+  copyTradingViewPositionLine,
+  showTradingViewCopiedToast,
+} from "./tradingViewPositionLine";
+import {
   attachTradingJournalListeners,
   journalProfileKeyFromStorage,
   persistGoalEvaluationAfterImport,
@@ -192,6 +197,14 @@ const overviewStatHead = (title: string, info: OverviewInfoSpec | null) => `<div
 
 const overviewV2StatHead = (title: string, info: OverviewInfoSpec) => `<div class="overview-v2-stat-head">
   <span class="overview-stat-title">${escapeHtml(title)}</span>
+  <span class="overview-v2-info-wrap" tabindex="0" aria-label="Info: ${escapeHtml(title)}">
+    <span class="overview-v2-info-btn">i</span>
+    ${overviewInfoBlock(info)}
+  </span>
+</div>`;
+
+const psychGridBoxHead = (title: string, info: OverviewInfoSpec) => `<div class="overview-v2-stat-head psych-grid-box-head">
+  <span class="overview-stat-title psych-grid-box-title">${escapeHtml(title)}</span>
   <span class="overview-v2-info-wrap" tabindex="0" aria-label="Info: ${escapeHtml(title)}">
     <span class="overview-v2-info-btn">i</span>
     ${overviewInfoBlock(info)}
@@ -2397,7 +2410,9 @@ const bindEvents = () => {
   if (sessionStorage.getItem(JOURNAL_SCROLL_TO_KPI_KEY) === "1" && getAppHashRoute() === "journal") {
     sessionStorage.removeItem(JOURNAL_SCROLL_TO_KPI_KEY);
     requestAnimationFrame(() => {
-      document.getElementById("journal-kpi-panel-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const panel = document.getElementById("journal-kpi-panel-anchor");
+      if (panel instanceof HTMLDetailsElement) panel.open = true;
+      panel?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
 
@@ -3139,67 +3154,9 @@ const renderMarketFilters = (source: Filters) => {
     .join("");
 };
 
-/**
- * Buduje jednowierszowy payload pozycji dla skryptu/indikatora TradingView.
- * Format jest zgodny z kopiowaniem z kolumny „TV” w tabeli pozycji.
- */
-const buildTradingViewTaskLine = (row: PositionRecord) => {
-  const openMs = row.openTime.getTime();
-  const closeMs = (row.closeTime ?? row.openTime).getTime();
-  const openPrice = row.openPrice ?? 0;
-  const closePrice = row.closePrice ?? row.openPrice ?? 0;
-  const stopLoss = row.stopLossPrice != null && row.stopLossPrice > 0 ? row.stopLossPrice : "-";
-  return [
-    row.ticket,
-    row.symbol,
-    row.side.toUpperCase(),
-    String(openMs),
-    String(closeMs),
-    String(openPrice),
-    String(closePrice),
-    String(stopLoss),
-    String(openPrice),
-    String(closePrice),
-    row.profit.toFixed(2),
-    row.volume.toFixed(2),
-    Math.abs(row.profit).toFixed(2),
-  ].join("|");
-};
+const buildTradingViewTaskLine = (row: PositionRecord) => buildTradingViewPositionLine(row);
 
-const showTradingViewCopiedToast = () => {
-  const existing = document.querySelector<HTMLElement>(".positions-tv-toast");
-  if (existing) existing.remove();
-  const toast = document.createElement("div");
-  toast.className = "positions-tv-toast";
-  toast.textContent = "Position line copied";
-  document.body.appendChild(toast);
-  requestAnimationFrame(() => toast.classList.add("positions-tv-toast--visible"));
-  setTimeout(() => {
-    toast.classList.remove("positions-tv-toast--visible");
-    setTimeout(() => toast.remove(), 260);
-  }, 1200);
-};
-
-/**
- * Kopiuje payload TradingView do schowka (Clipboard API + fallback dla starszych środowisk).
- */
-const copyTradingViewTaskLine = async (line: string) => {
-  try {
-    await navigator.clipboard.writeText(line);
-    return true;
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = line;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    const copied = document.execCommand("copy");
-    document.body.removeChild(ta);
-    return copied;
-  }
-};
+const copyTradingViewTaskLine = copyTradingViewPositionLine;
 
 const renderPositionsTable = () => {
   let rows = getFilteredPositions();
@@ -4196,9 +4153,7 @@ ${label}`;
 
 /** Widok Trading Journal — notatki per profil + cele KPI vs statement w wybranym zakresie dat. */
 function renderJournalView(): string {
-  const pickDay = sessionStorage.getItem("journal_editor_day");
-  if (pickDay) sessionStorage.removeItem("journal_editor_day");
-  const vm = prepareJournalViewModel(getActivePositions(), loadOverviewBreakEvenUsd(), pickDay);
+  const vm = prepareJournalViewModel(getActivePositions(), loadOverviewBreakEvenUsd());
   saveJournalState(journalProfileKeyFromStorage(), vm.evaluated);
   const inner = renderJournalInnerHtml(vm);
   return `
@@ -4206,7 +4161,7 @@ function renderJournalView(): string {
       <header class="topbar glass topbar--journal">
         <div class="topbar-intro">
           <h2>Trading Journal</h2>
-          <p>Profile-linked notes stay after switching documents; goals are calculated from the active statement within the selected period.</p>
+          <p>Daily notes with streak & activity — autosave. Optional KPI goals use the active statement.</p>
         </div>
       </header>
       <div class="journal-page">${inner}</div>`;
@@ -5597,9 +5552,23 @@ function renderPsychologyView(): string {
   const devHold = deviationAssessment(plusHoldH, minusHoldH);
   const devRr = deviationAssessment(finite(plusRr), finite(minusRr));
   const devMix = deviationAssessment(plusHhi, minusHhi);
-  const psychGridRows = [
+  const psychBaselineNote =
+    "Green column: trades entered while running equity was above capital base. Red: below base. Middle: |green − red| plus deviation label (normalized gap × √(min sample / 20)).";
+  const psychGridRows: Array<{
+    label: string;
+    info: OverviewInfoSpec;
+    plusVal: string;
+    minusVal: string;
+    neutralVal: string;
+    neutralSub: string;
+    neutralTone: "low" | "mid" | "high";
+  }> = [
     {
       label: "Average volume",
+      info: {
+        formula: "avg volume = sum(lots) / trade count",
+        comment: `Mean position size per subset. ${psychBaselineNote}`,
+      },
       plusVal: plusStats.avgVolume.toFixed(2),
       minusVal: minusStats.avgVolume.toFixed(2),
       neutralVal: `${cmpTone(plusStats.avgVolume - minusStats.avgVolume)}${Math.abs(plusStats.avgVolume - minusStats.avgVolume).toFixed(2)}`,
@@ -5608,6 +5577,10 @@ function renderPsychologyView(): string {
     },
     {
       label: "Avg concurrent positions",
+      info: {
+        formula: "at entry: count of open positions overlapping open time",
+        comment: `Average open-position count at each entry timestamp. ${psychBaselineNote}`,
+      },
       plusVal: plusConcurrent.toFixed(2),
       minusVal: minusConcurrent.toFixed(2),
       neutralVal: `${cmpTone(plusConcurrent - minusConcurrent)}${Math.abs(plusConcurrent - minusConcurrent).toFixed(2)}`,
@@ -5616,6 +5589,10 @@ function renderPsychologyView(): string {
     },
     {
       label: "Avg position duration",
+      info: {
+        formula: "avg hours = mean(close − open) in hours",
+        comment: `Holding time from open to close (open used if still open). ${psychBaselineNote}`,
+      },
       plusVal: `${plusHoldH.toFixed(2)} h`,
       minusVal: `${minusHoldH.toFixed(2)} h`,
       neutralVal: `${cmpTone(plusHoldH - minusHoldH)}${Math.abs(plusHoldH - minusHoldH).toFixed(2)} h`,
@@ -5624,6 +5601,10 @@ function renderPsychologyView(): string {
     },
     {
       label: "Average Risk : Reward",
+      info: {
+        formula: "R:R = avg win / avg loss (INF if no losses but wins)",
+        comment: `From overview stats on each subset. ${psychBaselineNote}`,
+      },
       plusVal: rrValue(plusStats),
       minusVal: rrValue(minusStats),
       neutralVal: `${cmpTone(finite(plusRr) - finite(minusRr))}${Math.abs(finite(plusRr) - finite(minusRr)).toFixed(2)}`,
@@ -5632,6 +5613,10 @@ function renderPsychologyView(): string {
     },
     {
       label: "Market mix (TOP3)",
+      info: {
+        formula: "TOP3: top 3 symbols by trade count (%). Middle: |HHI_loss − HHI_profit|",
+        comment: `Symbol concentration (Herfindahl index on trade counts). Lower HHI = more diversified. ${psychBaselineNote}`,
+      },
       plusVal: plusMix,
       minusVal: minusMix,
       neutralVal: `${cmpTone(minusHhi - plusHhi)}${Math.abs(minusHhi - plusHhi).toFixed(3)}`,
@@ -5642,15 +5627,15 @@ function renderPsychologyView(): string {
   const psychGridBoxes = psychGridRows
     .map(
       (r) => `<article class="overview-stat-card glass psych-grid-box psych-grid-box--plus">
-  <div class="psych-grid-box-title">${escapeHtml(r.label)}</div>
+  ${psychGridBoxHead(r.label, r.info)}
   <div class="psych-grid-box-value">${escapeHtml(r.plusVal)}</div>
 </article>
 <article class="overview-stat-card glass psych-grid-box psych-grid-box--neutral psych-grid-box--neutral-${r.neutralTone}">
-  <div class="psych-grid-box-title">${escapeHtml(r.label)}</div>
+  ${psychGridBoxHead(r.label, r.info)}
   <div class="psych-grid-box-value">${escapeHtml(r.neutralVal)}</div>
 </article>
 <article class="overview-stat-card glass psych-grid-box psych-grid-box--minus">
-  <div class="psych-grid-box-title">${escapeHtml(r.label)}</div>
+  ${psychGridBoxHead(r.label, r.info)}
   <div class="psych-grid-box-value">${escapeHtml(r.minusVal)}</div>
 </article>`,
     )

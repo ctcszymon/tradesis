@@ -1,27 +1,33 @@
-# TRADESIS
+# TRADESIS — Tiphos
 
-Nowa wersja projektu budowana od zera.
+Monorepo nowej linii produktu (**Tiphos**).
 
-**Podział „Manticore vs Tiphos” w całym workspace:** zobacz [`../PROJECTS.md`](../PROJECTS.md) w katalogu głównym repozytorium.
+## Aplikacja
 
-## Cel
-- Trzymamy tutaj nową architekturę i nową implementację.
-- Stare MVP pozostaje w tym samym workspace jako referencja logiki biznesowej.
+| Ścieżka | Opis |
+|---------|------|
+| [`apps/web/`](apps/web/) | Front Tiphos (Vite + TypeScript) — **jedyny aktywny kod aplikacji** |
 
-## Referencja do starego MVP (read-only source of truth)
-- `../backend`
-- `../frontend`
-- `../installer`
-- `../launch_deepview.py`
+```powershell
+cd apps\web
+npm ci
+npm run dev
+```
 
-## Zasada pracy
-1. Najpierw wyciągamy i opisujemy domenę (metryki, symulatory, import danych).
-2. Potem implementujemy nowy rdzeń domenowy.
-3. Dopiero na końcu podpinamy nowe API i nowy frontend.
+## Dokumentacja
 
-## Proponowany start struktury
-- `TRADESIS/docs` - architektura, ADR-y, roadmapa
-- `TRADESIS/apps` - aplikacje (np. web, api)
-- `TRADESIS/packages` - współdzielona domena/typy
-- `TRADESIS/scripts` - automatyzacja lokalna
+- [`docs/DEPLOY_VPS.md`](docs/DEPLOY_VPS.md) — wdrożenie statycznego `dist/` na VPS
+- [`docs/STATEMENT_IMPORT_FORMATS.md`](docs/STATEMENT_IMPORT_FORMATS.md) — formaty importu
 
+## Zasady rozwoju
+
+1. Nowa logika domenowa → moduły w `apps/web/src/` (lub później `packages/`).
+2. Persystencja: `userStorage.ts` + klucze `tradesis_*` (localStorage).
+3. Backend API — dopiero gdy będzie potrzebny osobny serwis w `apps/api/` (na razie brak).
+
+## Rezerwa struktury
+
+- `packages/` — współdzielone typy / domena (pusto)
+- `scripts/` — automatyzacja CI/deploy (pusto)
+
+Struktura repo: [`../PROJECTS.md`](../PROJECTS.md).

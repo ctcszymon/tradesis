@@ -1,13 +1,25 @@
-.env
+# Dependencies
 node_modules/
-frontend/dist/
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-*.db
-storage/uploads/
+
+# Tiphos build output
+TRADESIS/apps/web/dist/
+TRADESIS/apps/web/dist-ssr/
+
+# Env / secrets
+.env
+.env.local
+*.local
+
+# Logs
 *.log
+npm-debug.log*
+
+# OS
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
